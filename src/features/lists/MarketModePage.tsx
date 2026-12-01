@@ -18,6 +18,7 @@ import { packageLabel, packagePrice } from '@/services/units';
 import { startOfMonth } from '@/utils/date';
 import { decimalPlaces, money, parseDecimal, toInputDecimal } from '@/utils/format';
 import type { ID, ListItem } from '@/types';
+import { ProductThumb } from '@/features/products/ProductThumb';
 
 /** Modo mercado: no lugar, lê o código (ou toca no item), anota o preço e vê o total do carrinho contra o orçamento. */
 export default function MarketModePage() {
@@ -151,16 +152,18 @@ export default function MarketModePage() {
               const p = productMap.get(it.productId);
               const last = lastPriceAt(it.productId, cart.storeId);
               return (
-                <button key={it.id} type="button" onClick={() => openItem(it)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-sunken">
-                  <span className="flex h-6 w-6 shrink-0 rounded-md border-2 border-line" aria-hidden />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{name(it)}</span>
-                    <span className="block text-xs text-muted">
-                      {[it.quantity !== 1 ? `${toInputDecimal(it.quantity, 2).replace(/,00$/, '')}x` : '', p && packageLabel(p)].filter(Boolean).join(' · ')}
+                <div key={it.id} className="flex items-center gap-3 py-2.5 pl-3 pr-4">
+                  <ProductThumb product={p} size={48} zoom />
+                  <button type="button" onClick={() => openItem(it)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 break-words font-semibold leading-snug">{name(it)}</span>
+                      <span className="block text-xs text-muted">
+                        {[it.quantity !== 1 ? `${toInputDecimal(it.quantity, 2).replace(/,00$/, '')}x` : '', p && packageLabel(p)].filter(Boolean).join(' · ')}
+                      </span>
                     </span>
-                  </span>
-                  {last != null && <span className="shrink-0 text-right text-xs text-muted">último aqui<span className="price block text-sm font-bold text-ink">{money(last)}</span></span>}
-                </button>
+                    {last != null && <span className="shrink-0 text-right text-xs text-muted">último aqui<span className="price block text-sm font-bold text-ink">{money(last)}</span></span>}
+                  </button>
+                </div>
               );
             })}
           </Card>
@@ -175,12 +178,15 @@ export default function MarketModePage() {
             {inCart.map((it) => {
               const price = cart.prices[it.id];
               return (
-                <div key={it.id} className="flex items-center gap-2 py-2 pl-4 pr-1">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-success text-white" aria-hidden>
-                    <Check className="h-4 w-4" strokeWidth={3} />
+                <div key={it.id} className="flex items-center gap-2 py-2 pl-3 pr-1">
+                  <span className="relative shrink-0">
+                    <ProductThumb product={productMap.get(it.productId)} size={40} zoom />
+                    <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-success text-white ring-2 ring-surface" aria-hidden>
+                      <Check className="h-3 w-3" strokeWidth={3} />
+                    </span>
                   </span>
                   <span className="min-w-0 flex-1 pl-1">
-                    <span className="block truncate font-semibold">{name(it)}</span>
+                    <span className="line-clamp-2 break-words font-semibold leading-snug">{name(it)}</span>
                     <span className="block text-xs text-muted">
                       {price != null ? `${toInputDecimal(it.quantity, 2).replace(/,00$/, '')} × ${money(price)}` : 'sem preço'}
                     </span>

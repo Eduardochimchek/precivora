@@ -17,6 +17,7 @@ import { money, parseDecimal, toInputDecimal } from '@/utils/format';
 import { newId } from '@/utils/id';
 import type { ID } from '@/types';
 import { clearCart, loadCart } from '@/app/cart';
+import { ProductThumb } from '@/features/products/ProductThumb';
 
 interface Row {
   key: string;
@@ -166,9 +167,10 @@ export default function PurchaseFormPage() {
             const sub = parsed[i].q * parsed[i].u;
             return (
               <div key={r.key} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-end">
-                <div className="flex min-w-0 flex-1 items-start justify-between gap-3 sm:pb-3">
-                  <div className="min-w-0">
-                    <div className="truncate font-semibold">{p?.name ?? 'Produto removido'}</div>
+                <div className="flex min-w-0 flex-1 items-start gap-3 sm:pb-3">
+                  <ProductThumb product={p} size={44} zoom />
+                  <div className="min-w-0 flex-1">
+                    <div className="line-clamp-2 break-words font-semibold leading-snug">{p?.name ?? 'Produto removido'}</div>
                     <div className="text-xs text-muted">{p ? packageLabel(p) : ''}</div>
                   </div>
                   <div className="price shrink-0 text-sm font-bold sm:hidden">{Number.isFinite(sub) ? money(sub) : '—'}</div>

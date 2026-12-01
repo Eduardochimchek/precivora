@@ -20,3 +20,19 @@ export async function compressImage(file: File, maxSide = 480): Promise<string> 
   }
   throw new Error('Não foi possível reduzir a imagem o suficiente');
 }
+
+/** Baixa uma foto da internet e reduz como as do aparelho. Falhou ou demorou mais de 30 s: undefined. */
+export async function imageFromUrl(url: string): Promise<string | undefined> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30_000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) return undefined;
+    const blob = await res.blob();
+    return await compressImage(new File([blob], 'produto', { type: blob.type || 'image/jpeg' }));
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}

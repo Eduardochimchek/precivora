@@ -94,6 +94,23 @@ describe('importação da nota', () => {
     expect(draft.items[3].similar).toBeUndefined();
   });
 
+  it('usa o código do item como código de barras: reconhece o produto e grava o código nos novos', async () => {
+    const agua = await saveProduct({ name: 'Água Mineral Crystal', unit: 'L', packageSize: 5, segmentId: SEG_MERCADO, barcode: '7894900530001' });
+    const item = (description: string, code?: string) => ({ description, code, quantity: 1, unit: 'UN', unitPrice: 10, total: 10 });
+    const receipt: Receipt = {
+      accessKey: '42261199999999000199650010000000021000000021',
+      store: { name: 'Mercado Código', cnpj: '99999999000299' },
+      items: [item('AGUA MIN S/G 5L', '7894900530001'), item('LEITE INTEGRAL 1L', '7891000100103'), item('PAO FRANCES KG', '210')],
+    };
+    const draft = await draftFromReceipt(receipt);
+    expect(draft.items[0]).toMatchObject({ matchedBy: 'barcode', decision: { action: 'link', productId: agua } });
+    await importReceipt({ receipt, newPlace: { name: 'Mercado Código', segmentId: SEG_MERCADO, color: '#2563EB' }, date: new Date().toISOString(), decisions: decisionsOf(draft) });
+    const leite = (await db.products.toArray()).find((p) => /leite/i.test(p.name));
+    expect(leite?.barcode).toBe('7891000100103');
+    const pao = (await db.products.toArray()).find((p) => /p[aã]o/i.test(p.name));
+    expect(pao?.barcode).toBeUndefined();
+  });
+
   it('cria lugar com CNPJ, produtos, vínculos e a compra; na segunda nota reconhece tudo', async () => {
     const receipt = parseReceiptHtml(MARKET_RECEIPT);
     const draft = await draftFromReceipt(receipt);

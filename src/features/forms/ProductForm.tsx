@@ -9,7 +9,7 @@ import { Button, IconButton, SegmentIcon, SelectField, Sheet, TextField, Textare
 import { useBrands, useCategories, useSegments } from '@/hooks/useData';
 import { saveProduct } from '@/repositories/catalog';
 import { UNIT_INFO, unitPrice, formatUnitPrice } from '@/services/units';
-import { compressImage } from '@/utils/image';
+import { compressImage, imageFromUrl } from '@/utils/image';
 import { isValidGtin, lookupBarcode, type ProductInfo } from '@/services/productLookup';
 import { parseDecimal, toInputDecimal } from '@/utils/format';
 
@@ -30,21 +30,6 @@ const NOTICE_TONE: Record<Notice['tone'], string> = {
   info: 'border-line bg-sunken',
   warn: 'border-warn/50 bg-warn/10',
 };
-
-async function imageFromUrl(url: string): Promise<string | undefined> {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 30_000);
-  try {
-    const res = await fetch(url, { signal: ctrl.signal });
-    if (!res.ok) return undefined;
-    const blob = await res.blob();
-    return await compressImage(new File([blob], 'produto', { type: blob.type || 'image/jpeg' }));
-  } catch {
-    return undefined;
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 export function ProductForm({ open, onClose, productId, initialName, initialBarcode, segmentId: initialSegment, onSaved }: ProductFormProps) {
   const { toast } = useFeedback();

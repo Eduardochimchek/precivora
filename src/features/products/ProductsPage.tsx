@@ -7,6 +7,7 @@ import { useActions } from '@/features/forms/ActionsContext';
 import { useBrands, useCategories, useMapById, usePrices, useProducts } from '@/hooks/useData';
 import { packageLabel } from '@/services/units';
 import { matches } from '@/utils/text';
+import { ProductThumb } from '@/features/products/ProductThumb';
 
 export default function ProductsPage() {
   const actions = useActions();
@@ -78,9 +79,9 @@ export default function ProductsPage() {
                 {items.map((p) => (
                   <li key={p.id}>
                     <Link to={`/produtos/${p.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-sunken">
-                      {p.image ? <img src={p.image} alt="" className="h-10 w-10 rounded-md object-cover" /> : <span className="flex h-10 w-10 items-center justify-center rounded-md bg-sunken"><Package className="h-4 w-4 text-muted" aria-hidden /></span>}
+                      <ProductThumb product={p} size={44} />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate font-semibold">{p.name}</div>
+                        <div className="line-clamp-2 break-words font-semibold leading-snug">{p.name}</div>
                         <div className="truncate text-xs text-muted">{[p.brandId ? brands.get(p.brandId)?.name : null, packageLabel(p)].filter(Boolean).join(' · ')}</div>
                       </div>
                       <Chip>{counts.get(p.id) ?? 0} preço{(counts.get(p.id) ?? 0) === 1 ? '' : 's'}</Chip>

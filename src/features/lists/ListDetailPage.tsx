@@ -19,6 +19,7 @@ import { money, parseDecimal, toInputDecimal } from '@/utils/format';
 import { shareMessage } from '@/utils/download';
 import { buildListMessage } from '@/services/listMessage';
 import type { ID, Priority } from '@/types';
+import { ProductThumb } from '@/features/products/ProductThumb';
 
 const PRIORITY: Record<Priority, { label: string; tone: 'bad' | 'neutral' | 'info' }> = {
   alta: { label: 'Alta', tone: 'bad' },
@@ -193,52 +194,55 @@ export default function ListDetailPage() {
             const p = productMap.get(it.productId);
             const assigned = result?.split?.assignments.find((a) => a.itemId === it.id);
             return (
-              <li key={it.id} className={cx('flex items-center gap-2 py-2 pl-2 pr-1', it.checked && 'opacity-60')}>
+              <li key={it.id} className={cx('flex items-start gap-2 py-2.5 pl-1 pr-3', it.checked && 'opacity-60')}>
                 <button
                   role="checkbox"
                   aria-checked={it.checked}
                   aria-label={`Marcar ${p?.name ?? 'item'} como comprado`}
                   onClick={() => updateListItem(it.id, { checked: !it.checked })}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center"
+                  className="flex h-11 w-10 shrink-0 items-center justify-center"
                 >
                   <span className={cx('flex h-6 w-6 items-center justify-center rounded-md border-2 transition-colors', it.checked ? 'border-success bg-success text-white' : 'border-line')}>
                     {it.checked && <Check className="h-4 w-4" strokeWidth={3} aria-hidden />}
                   </span>
                 </button>
+                <ProductThumb product={p} size={44} zoom />
                 <div className="min-w-0 flex-1">
-                  <Link to={`/produtos/${it.productId}`} className={cx('block truncate font-semibold', it.checked && 'line-through')}>
+                  <Link to={`/produtos/${it.productId}`} className={cx('line-clamp-2 break-words font-semibold leading-snug', it.checked && 'line-through')}>
                     {p?.name ?? 'Produto removido'}
                   </Link>
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-                    {p && packageLabel(p)}
-                    <button
-                      onClick={() => updateListItem(it.id, { priority: PRIORITY_ORDER[(PRIORITY_ORDER.indexOf(it.priority) + 1) % 3] })}
-                      aria-label={`Prioridade ${PRIORITY[it.priority].label}. Tocar para mudar.`}
-                      className="-my-2 py-2"
-                    >
-                      <Chip tone={PRIORITY[it.priority].tone}>{PRIORITY[it.priority].label}</Chip>
-                    </button>
-                    {assigned && !it.checked && (
-                      <span className="basis-full">
-                        {money(assigned.price)} em {storeMap.get(assigned.storeId)?.name}
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted">
+                      {p && <span className="whitespace-nowrap">{packageLabel(p)}</span>}
+                      <button
+                        onClick={() => updateListItem(it.id, { priority: PRIORITY_ORDER[(PRIORITY_ORDER.indexOf(it.priority) + 1) % 3] })}
+                        aria-label={`Prioridade ${PRIORITY[it.priority].label}. Tocar para mudar.`}
+                        className="-my-2 py-2"
+                      >
+                        <Chip tone={PRIORITY[it.priority].tone}>{PRIORITY[it.priority].label}</Chip>
+                      </button>
+                    </div>
+                    <div className="flex shrink-0 items-center rounded-full border border-line">
+                      <IconButton
+                        label="Diminuir quantidade"
+                        className="h-8 w-8"
+                        onClick={() => (it.quantity > 1 ? updateListItem(it.id, { quantity: it.quantity - 1 }) : removeListItem(it.id))}
+                      >
+                        {it.quantity > 1 ? <Minus className="h-4 w-4" /> : <Trash2 className="h-4 w-4" />}
+                      </IconButton>
+                      <span className="price w-7 text-center font-bold" aria-label={`Quantidade ${it.quantity}`}>
+                        {toInputDecimal(it.quantity, 2).replace(/,00$/, '')}
                       </span>
-                    )}
+                      <IconButton label="Aumentar quantidade" className="h-8 w-8" onClick={() => updateListItem(it.id, { quantity: it.quantity + 1 })}>
+                        <Plus className="h-4 w-4" />
+                      </IconButton>
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-center rounded-full border border-line">
-                  <IconButton
-                    label="Diminuir quantidade"
-                    className="h-9 w-9"
-                    onClick={() => (it.quantity > 1 ? updateListItem(it.id, { quantity: it.quantity - 1 }) : removeListItem(it.id))}
-                  >
-                    {it.quantity > 1 ? <Minus className="h-4 w-4" /> : <Trash2 className="h-4 w-4" />}
-                  </IconButton>
-                  <span className="price w-7 text-center font-bold" aria-label={`Quantidade ${it.quantity}`}>
-                    {toInputDecimal(it.quantity, 2).replace(/,00$/, '')}
-                  </span>
-                  <IconButton label="Aumentar quantidade" className="h-9 w-9" onClick={() => updateListItem(it.id, { quantity: it.quantity + 1 })}>
-                    <Plus className="h-4 w-4" />
-                  </IconButton>
+                  {assigned && !it.checked && (
+                    <div className="mt-1 text-xs text-muted">
+                      {money(assigned.price)} em {storeMap.get(assigned.storeId)?.name}
+                    </div>
+                  )}
                 </div>
               </li>
             );

@@ -12,6 +12,7 @@ import { savePlace } from './places';
 import { saveProduct } from './catalog';
 import { savePurchase } from './purchases';
 import { saveFuelPrice } from './prices';
+import { isValidGtin } from '@/services/productLookup';
 
 export type ItemDecision =
   | { action: 'link'; productId: ID }
@@ -25,7 +26,7 @@ export interface DraftItem {
   /** Sugestão para lugar de produtos (vínculo, nome igual ou produto novo). */
   decision: ItemDecision;
   /** Como o produto foi reconhecido: vínculo salvo neste lugar, nome igual ou descrição parecida. */
-  matchedBy?: 'link' | 'name' | 'similar';
+  matchedBy?: 'link' | 'barcode' | 'name' | 'similar';
   /** Produto parecido sugerido quando a semelhança não basta para ligar sozinho. */
   similar?: { productId: ID; score: number };
   fuel?: FuelType;
@@ -69,6 +70,12 @@ async function matchCandidates(): Promise<MatchCandidate[]> {
     });
 }
 
+/** Código do item na nota quando ele é um código de barras válido (EAN/GTIN). Muitos mercados usam o EAN como código. */
+export function receiptGtin(code: string | undefined): string | undefined {
+  const d = (code ?? '').replace(/\D/g, '');
+  return [8, 12, 13, 14].includes(d.length) && isValidGtin(d) ? d : undefined;
+}
+
 /** Monta a proposta de importação: reconhece o lugar pelo CNPJ e os produtos pelos vínculos já feitos. */
 export async function draftFromReceipt(receipt: Receipt): Promise<ReceiptDraft> {
   const place = receipt.store.cnpj ? await db.stores.where('cnpj').equals(receipt.store.cnpj).first() : undefined;
@@ -89,6 +96,14 @@ export async function draftFromReceipt(receipt: Receipt): Promise<ReceiptDraft> 
       if (link && (await db.products.get(link.productId))) {
         decision = { action: 'link', productId: link.productId };
         matchedBy = 'link';
+      }
+    }
+    const gtin = receiptGtin(item.code);
+    if (!decision && gtin) {
+      const byCode = await db.products.where('barcode').equals(gtin).first();
+      if (byCode && !byCode.archived) {
+        decision = { action: 'link', productId: byCode.id };
+        matchedBy = 'barcode';
       }
     }
     if (!decision) {
@@ -181,12 +196,16 @@ export async function importReceipt(input: ImportInput): Promise<ImportResult> {
     const created = new Map<string, ID>();
     for (const [idx, d] of decisions.entries()) {
       const item = receipt.items[idx];
+      const gtin = receiptGtin(item.code);
+      const gtinFree = gtin && !(await db.products.where('barcode').equals(gtin).first()) ? gtin : undefined;
       let productId: ID;
-      if (d.action === 'link') productId = d.productId;
-      else if (d.action === 'new') {
+      if (d.action === 'link') {
+        productId = d.productId;
+        if (gtinFree && !(await db.products.get(productId))?.barcode) await db.products.update(productId, { barcode: gtinFree });
+      } else if (d.action === 'new') {
         const nameKey = searchKey(d.name);
         const existing = created.get(nameKey) ?? (await db.products.where('nameKey').equals(nameKey).first())?.id;
-        productId = existing ?? (await saveProduct({ name: d.name, unit: d.unit, packageSize: d.packageSize, segmentId: segment.id }));
+        productId = existing ?? (await saveProduct({ name: d.name, unit: d.unit, packageSize: d.packageSize, segmentId: segment.id, barcode: gtinFree }));
         created.set(nameKey, productId);
       } else continue;
       const key = linkKeyOf(item);

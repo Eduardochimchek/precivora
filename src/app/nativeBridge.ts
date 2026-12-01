@@ -5,6 +5,7 @@ const autoUpdate = () => {
   void import('./autoBackup').then((m) => m.maybeAutoBackup());
   void import('./anpNative').then((m) => m.maybeAutoUpdateAnp());
   void import('./geocodeRunner').then((m) => m.runGeocoding());
+  void import('./photoRunner').then((m) => m.runPhotos());
   void import('./updateCheck').then((m) => m.maybeCheckUpdate());
   void import('./anpAlert').then((m) => m.openAlertRoute().then(m.syncAnpAlert));
 };

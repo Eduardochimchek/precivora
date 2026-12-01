@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   anpAlertFuels: ['gasolina_comum'],
   anpAlertWifi: true,
   geoAuto: true,
+  photoAuto: true,
   updateCheck: true,
   autoBackup: false,
   autoBackupDays: 7,

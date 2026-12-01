@@ -80,6 +80,15 @@ export default function PrivacyPage() {
               void import('@/app/geocodeRunner').then((m) => (v ? window.setTimeout(() => void m.runGeocoding(), 300) : m.stopGeocoding()));
             }}
           />
+          <Toggle
+            label="Buscar fotos dos produtos"
+            description="Para produtos com código de barras e sem foto, envia só o número do código ao Open Food Facts e traz foto, embalagem e marca."
+            checked={settings.photoAuto}
+            onChange={(v) => {
+              void update({ photoAuto: v });
+              if (v) void import('@/app/photoRunner').then((m) => window.setTimeout(() => void m.runPhotos(), 300));
+            }}
+          />
           {isNative && (
             <Toggle
               label="Atualizar preços da ANP sozinho"

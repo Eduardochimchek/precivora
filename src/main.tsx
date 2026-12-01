@@ -20,6 +20,7 @@ boot()
     );
     requestAnimationFrame(() => hideSplash());
     if (!isNative && !navigator.webdriver) window.setTimeout(() => void import('./app/geocodeRunner').then((m) => m.runGeocoding()), 6000);
+    if (!isNative && !navigator.webdriver) window.setTimeout(() => void import('./app/photoRunner').then((m) => m.runPhotos()), 8000);
   })
   .catch((err: Error) => {
     console.error('[Precivora] falha ao iniciar', err);

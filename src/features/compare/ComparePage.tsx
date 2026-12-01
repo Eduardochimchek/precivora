@@ -14,6 +14,7 @@ import { relativeDays } from '@/utils/date';
 import { money, parseDecimal } from '@/utils/format';
 import { matches } from '@/utils/text';
 import type { ID, PriceRecord, Product } from '@/types';
+import { ProductThumb } from '@/features/products/ProductThumb';
 
 type Sort = 'recomendados' | 'menor' | 'maior' | 'recente';
 const PERIODS = [
@@ -382,9 +383,7 @@ function ResultRow({
   return (
     <li>
       <Link to={`/produtos/${product.id}`} className="flex gap-3 rounded-lg bg-surface p-4 shadow-card transition-colors hover:bg-sunken">
-        {product.image ? (
-          <img src={product.image} alt="" className="h-14 w-14 shrink-0 rounded-md object-cover" />
-        ) : null}
+        <ProductThumb product={product} size={56} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-1.5">
             <span className="font-semibold leading-snug">{product.name}</span>

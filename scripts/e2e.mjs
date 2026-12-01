@@ -423,8 +423,8 @@ try {
     await page.getByRole('link', { name: /Modo mercado/ }).click();
     await page.waitForSelector('text=Falta pegar');
     if (!(await page.getByLabel('Lugar', { exact: true }).innerText()).includes('Atacarejo')) await pickPlace(page, 'Atacarejo');
-    const item = page.locator('section[aria-labelledby="falta"] button').first();
-    const itemName = (await item.locator('span.truncate').innerText()).trim();
+    const item = page.locator('section[aria-labelledby="falta"] button:has(.line-clamp-2)').first();
+    const itemName = (await item.locator('.line-clamp-2').innerText()).trim();
     await item.click();
     const sheet = page.getByRole('dialog', { name: itemName });
     await sheet.getByLabel('Preço da embalagem').fill('9,99');

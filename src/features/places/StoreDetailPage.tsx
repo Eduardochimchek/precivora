@@ -18,6 +18,7 @@ import { formatUnitPrice, packageLabel } from '@/services/units';
 import { relativeDays } from '@/utils/date';
 import { money } from '@/utils/format';
 import type { ID, PriceRecord } from '@/types';
+import { ProductThumb } from '@/features/products/ProductThumb';
 
 export default function StoreDetailPage() {
   const { id = '' } = useParams();
@@ -117,8 +118,9 @@ export default function StoreDetailPage() {
           <Card className="divide-y divide-line">
             {rows.map(({ p, here, cheapest, others, s }) => (
               <Link key={p.id} to={`/produtos/${p.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-sunken">
+                <ProductThumb product={p} size={40} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-semibold">{p.name}</div>
+                  <div className="line-clamp-2 break-words font-semibold leading-snug">{p.name}</div>
                   <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
                     {packageLabel(p)} · {relativeDays(here.record.date)}
                     {here.stale && <Chip tone="warn">desatualizado</Chip>}

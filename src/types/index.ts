@@ -50,6 +50,8 @@ export interface Product extends Timestamps {
   packageSize: number;
   /** Imagem reduzida (data URL JPEG/WebP). */
   image?: string;
+  /** Última busca automática de foto pelo código de barras (evita repetir). */
+  photoAt?: ISODate;
   description?: string;
   notes?: string;
   archived: boolean;
@@ -252,6 +254,8 @@ export interface Settings {
   anpAlertFuels: FuelType[];
   /** Só baixa o arquivo no Wi-Fi. */
   anpAlertWifi: boolean;
+  /** Busca sozinho foto, embalagem e marca dos produtos com código de barras (Open Food Facts). */
+  photoAuto: boolean;
   /** Localiza sozinho no mapa (OpenStreetMap/Nominatim) os endereços dos lugares. */
   geoAuto: boolean;
   /** Procura versão nova no GitHub ao abrir o app (app Android). */

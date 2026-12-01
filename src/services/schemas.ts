@@ -37,6 +37,7 @@ export const productSchema = z.object({
     .max(400_000)
     .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/)
     .optional(),
+  photoAt: z.string().max(40).optional(),
   description: text(1000),
   notes: text(1000),
   archived: z.boolean(),

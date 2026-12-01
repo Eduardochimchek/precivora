@@ -4,6 +4,7 @@ import type { Brand, ID, Product } from '@/types';
 import { cx } from '@/design-system';
 import { matches } from '@/utils/text';
 import { packageLabel } from '@/services/units';
+import { ProductThumb } from '@/features/products/ProductThumb';
 
 interface Props {
   products: Product[];
@@ -128,8 +129,9 @@ export function ProductPicker({ products, brands, value, onChange, onCreate, lab
                 onClick={() => choose(i)}
                 className={cx('flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5', i === active && 'bg-sunken')}
               >
+                <ProductThumb product={o.p} size={36} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[15px] font-semibold">{o.p.name}</div>
+                  <div className="line-clamp-2 break-words text-[15px] font-semibold leading-snug">{o.p.name}</div>
                   <div className="truncate text-xs text-muted">
                     {[o.p.brandId ? brands.get(o.p.brandId)?.name : null, packageLabel(o.p)].filter(Boolean).join(' · ')}
                   </div>

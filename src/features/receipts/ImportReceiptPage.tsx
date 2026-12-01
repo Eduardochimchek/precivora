@@ -190,6 +190,7 @@ export function ReceiptReview({ draft, onRestart }: { draft: ReceiptDraft; onRes
         decisions,
       });
       toast(`Nota importada: ${res.imported} ${res.imported === 1 ? 'item' : 'itens'}`);
+      if (!fuelMode) void import('@/app/photoRunner').then((m) => m.runPhotos());
       navigate(fuelMode ? '/combustiveis' : '/historico', { replace: true, state: res.purchaseId ? { highlight: res.purchaseId } : undefined });
     } catch (err) {
       toast((err as Error).message, 'error');
@@ -288,7 +289,7 @@ export function ReceiptReview({ draft, onRestart }: { draft: ReceiptDraft; onRes
                       ? { tone: 'warn' as const, label: 'Parecido', text: productMap.get(d.productId)?.name ?? 'Escolha o produto' }
                       : {
                           tone: 'good' as const,
-                          label: it.matchedBy === 'link' && it.decision.action === 'link' && it.decision.productId === d.productId ? 'Reconhecido' : 'Cadastrado',
+                          label: (it.matchedBy === 'link' || it.matchedBy === 'barcode') && it.decision.action === 'link' && it.decision.productId === d.productId ? 'Reconhecido' : 'Cadastrado',
                           text: productMap.get(d.productId)?.name ?? 'Escolha o produto',
                         };
             const maybe = d.action === 'new' && it.similar ? productMap.get(it.similar.productId) : undefined;

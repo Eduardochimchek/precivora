@@ -19,7 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { db } from '@/db/database';
-import { Card, Chip, IconButton, ListSkeleton, LogoSymbol, PlaceMark, PriceTag, ProgressBar, Section, Skeleton, cx } from '@/design-system';
+import { Card, Chip, IconButton, ListSkeleton, LogoSymbol, PriceTag, ProgressBar, Section, Skeleton, cx } from '@/design-system';
 import { isNative } from '@/app/native';
 import { useSettings } from '@/app/SettingsContext';
 import { useActions } from '@/features/forms/ActionsContext';
@@ -33,6 +33,7 @@ import { money, money3, percent } from '@/utils/format';
 import { capitalizeFirst } from '@/utils/text';
 import type { ActivityKind, FuelType, ID } from '@/types';
 import { UpdateBanner } from '@/features/update/UpdateBanner';
+import { ProductThumb } from '@/features/products/ProductThumb';
 
 const ACTIVITY_ICON: Record<ActivityKind, typeof Tag> = {
   price: Tag,
@@ -204,8 +205,9 @@ export function DashboardPage() {
                 {opportunities.map(({ p, s, pct }) => (
                   <li key={p.id}>
                     <Link to={`/produtos/${p.id}`} className="flex items-center gap-3 rounded-lg bg-surface p-3.5 shadow-card transition-colors hover:bg-sunken">
+                      <ProductThumb product={p} size={44} />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate font-semibold">{p.name}</div>
+                        <div className="line-clamp-2 break-words font-semibold leading-snug">{p.name}</div>
                         <div className="truncate text-xs text-muted">
                           {[p.brandId ? brands.get(p.brandId)?.name : null, packageLabel(p)].filter(Boolean).join(' · ')}
                         </div>
@@ -275,11 +277,11 @@ export function DashboardPage() {
                   if (!p) return null;
                   return (
                     <Link key={r.id} to={`/produtos/${p.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-sunken">
-                      <PlaceMark name={st?.name ?? '?'} color={st?.color ?? '#64748B'} logo={st?.logo} size={34} />
+                      <ProductThumb product={p} size={40} />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-[15px] font-semibold">{p.name}</div>
+                        <div className="line-clamp-2 break-words text-[15px] font-semibold leading-snug">{p.name}</div>
                         <div className="truncate text-xs text-muted">
-                          {st?.name} · {relativeDays(r.date)}
+                          {packageLabel(p)} · {st?.name} · {relativeDays(r.date)}
                           {r.source === 'purchase' ? ' · compra' : ''}
                         </div>
                       </div>
