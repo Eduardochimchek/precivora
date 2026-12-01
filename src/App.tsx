@@ -15,6 +15,7 @@ const ComparePage = lazy(() => import('@/features/compare/ComparePage'));
 const ImportReceiptPage = lazy(() => import('@/features/receipts/ImportReceiptPage'));
 const ProductDetailPage = lazy(() => import('@/features/products/ProductDetailPage'));
 const ProductsPage = lazy(() => import('@/features/products/ProductsPage'));
+const CompleteProductsPage = lazy(() => import('@/features/products/CompleteProductsPage'));
 const FuelPage = lazy(() => import('@/features/fuel/FuelPage'));
 const MapPage = lazy(() => import('@/features/map/MapPage'));
 const PlacesPage = lazy(() => import('@/features/places/PlacesPage'));
@@ -67,6 +68,7 @@ export default function App({ settings }: { settings: Settings }) {
                     <Route index element={<DashboardPage />} />
                     <Route path="comparar" element={<ComparePage />} />
                     <Route path="produtos" element={<ProductsPage />} />
+                    <Route path="produtos/completar" element={<CompleteProductsPage />} />
                     <Route path="produtos/:id" element={<ProductDetailPage />} />
                     <Route path="precos/novo" element={<QuickPrice />} />
                     <Route path="combustiveis" element={<FuelPage />} />

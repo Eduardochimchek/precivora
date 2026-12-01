@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/database';
-import { AlertTriangle, CheckCircle2, Keyboard, Pencil, ScanLine, Smartphone } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Keyboard, Pencil, ScanBarcode, ScanLine, Smartphone } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { Button, Card, Chip, PlaceMark, Section, Segmented, SelectField, Sheet, TextField, useFeedback } from '@/design-system';
 import { ProductPicker } from '@/features/forms/ProductPicker';
@@ -20,6 +20,8 @@ import { FUEL_TYPES, type Brand, type FuelType, type ID, type Product } from '@/
 import { formatDate, fromDateInput, toDateInput } from '@/utils/date';
 import { money } from '@/utils/format';
 import { cx } from '@/design-system/cx';
+import { barcodeName, fetchBarcodeData, normalizeBarcode, scanBarcode } from '@/app/barcodeData';
+import { ProductThumb } from '@/features/products/ProductThumb';
 
 type Step = { kind: 'start' } | { kind: 'loading'; message: string } | { kind: 'review'; draft: ReceiptDraft };
 
@@ -177,6 +179,50 @@ export function ReceiptReview({ draft, onRestart }: { draft: ReceiptDraft; onRes
 
   const setItem = (i: number, d: ItemDecision) => setItemDecisions((ds) => ds.map((x, j) => (j === i ? d : x)));
   const setFuel = (i: number, d: ItemDecision) => setFuelDecs((ds) => ds.map((x, j) => (j === i ? d : x)));
+  const [reading, setReading] = useState(false);
+
+  async function readCode(i: number) {
+    let code: string;
+    try {
+      const raw = await scanBarcode();
+      if (!raw) return;
+      code = normalizeBarcode(raw);
+    } catch (err) {
+      toast((err as Error).message || 'Não foi possível ler o código', 'error');
+      return;
+    }
+    setReading(true);
+    try {
+      const owner = await db.products.where('barcode').equals(code).first();
+      if (owner) {
+        setItem(i, { action: 'link', productId: owner.id });
+        toast(`Reconhecido: ${owner.name}`);
+        return;
+      }
+      const data = await fetchBarcodeData(code);
+      const d = itemDecisions[i];
+      const linked = d.action === 'link' ? productMap.get(d.productId) : undefined;
+      if (d.action === 'link' && linked && !linked.barcode) {
+        setItem(i, { ...d, enrich: data });
+        toast(data.found ? `${linked.name} vai ganhar os dados do código` : 'O código fica guardado no produto');
+        return;
+      }
+      const sug = draft.items[i].decision;
+      const base = d.action === 'new' ? d : sug.action === 'new' ? sug : { name: linked?.name ?? '', unit: 'un' as const, packageSize: 1 };
+      setItem(i, {
+        action: 'new',
+        name: data.name ? barcodeName(data) : base.name,
+        unit: data.unit ?? base.unit,
+        packageSize: data.packageSize ?? base.packageSize,
+        barcode: code,
+        brandName: data.brand,
+        image: data.image,
+      });
+      toast(data.found ? 'Dados do produto encontrados' : data.offline ? 'Sem internet agora; o código fica guardado' : 'Código fora da base pública; fica guardado');
+    } finally {
+      setReading(false);
+    }
+  }
 
   async function save() {
     setSaving(true);
@@ -300,6 +346,12 @@ export function ReceiptReview({ draft, onRestart }: { draft: ReceiptDraft; onRes
                 onClick={() => setEditing(i)}
                 className={cx('flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-sunken', d.action === 'skip' && 'opacity-60')}
               >
+                {!fuelMode &&
+                  (d.action === 'new' && d.image ? (
+                    <img src={d.image} alt="" className="h-11 w-11 shrink-0 rounded-md bg-white object-contain ring-1 ring-line" />
+                  ) : (
+                    <ProductThumb product={d.action === 'link' ? productMap.get(d.productId) : undefined} size={44} />
+                  ))}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-3">
                     <span className="min-w-0 flex-1 break-words text-[13px] font-semibold uppercase tracking-wide text-muted">{it.item.description}</span>
@@ -346,6 +398,12 @@ export function ReceiptReview({ draft, onRestart }: { draft: ReceiptDraft; onRes
                 return p && sim ? { productId: p.id, name: p.name } : undefined;
               })()}
               onChange={(nd) => setItem(editing, nd)}
+              onReadCode={isNative ? () => void readCode(editing) : undefined}
+              reading={reading}
+              linkedProduct={(() => {
+                const d = decisions[editing];
+                return d.action === 'link' ? productMap.get(d.productId) : undefined;
+              })()}
               products={products ?? []}
               brands={brands}
               productName={(() => {
@@ -386,6 +444,9 @@ function ItemControl({
   suggestion,
   similar,
   onChange,
+  onReadCode,
+  reading,
+  linkedProduct,
   products,
   brands,
   productName,
@@ -394,14 +455,47 @@ function ItemControl({
   suggestion: ItemDecision;
   similar?: { productId: ID; name: string };
   onChange: (d: ItemDecision) => void;
+  onReadCode?: () => void;
+  reading?: boolean;
+  linkedProduct?: Product;
   products: Product[];
   brands: Map<ID, Brand>;
   productName?: string;
 }) {
   const mode = decision.action === 'link' ? 'link' : decision.action === 'new' ? 'new' : 'skip';
   const fallbackNew: ItemDecision = suggestion.action === 'new' ? suggestion : { action: 'new', name: productName ?? '', unit: 'un', packageSize: 1 };
+  const showRead = onReadCode && decision.action !== 'skip' && !(decision.action === 'link' && (linkedProduct?.barcode || decision.enrich));
   return (
     <div className="flex flex-col gap-4">
+      {showRead && (
+        <button
+          type="button"
+          onClick={onReadCode}
+          disabled={reading}
+          className="flex items-center gap-3 rounded-lg border border-dashed border-accent/60 bg-accent/5 px-4 py-3 text-left hover:bg-accent/10 disabled:opacity-60"
+        >
+          <ScanBarcode className="h-6 w-6 shrink-0 text-accent" aria-hidden />
+          <span>
+            <span className="block text-[15px] font-semibold">{reading ? 'Buscando dados do produto…' : 'Ler código de barras'}</span>
+            <span className="block text-xs text-muted">Da embalagem: traz nome completo, marca, tamanho e foto</span>
+          </span>
+        </button>
+      )}
+      {decision.action === 'link' && decision.enrich && (
+        <div className="flex items-center gap-3 rounded-lg bg-success/10 p-3 text-sm">
+          {decision.enrich.image && <img src={decision.enrich.image} alt="" className="h-14 w-14 shrink-0 rounded-md bg-white object-contain" />}
+          <p>Ao salvar, o produto ganha o código {decision.enrich.barcode}{decision.enrich.image ? ', a foto' : ''}{decision.enrich.brand ? ` e a marca ${decision.enrich.brand}` : ''}.</p>
+        </div>
+      )}
+      {decision.action === 'new' && decision.barcode && (
+        <div className="flex items-center gap-3 rounded-lg bg-success/10 p-3 text-sm">
+          {decision.image && <img src={decision.image} alt="" className="h-14 w-14 shrink-0 rounded-md bg-white object-contain" />}
+          <p>
+            Código {decision.barcode}
+            {decision.brandName ? ` · ${decision.brandName}` : ''}. Confira o nome abaixo.
+          </p>
+        </div>
+      )}
       <Segmented<'link' | 'new' | 'skip'>
         label="Salvar como"
         value={mode}

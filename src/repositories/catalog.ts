@@ -124,3 +124,62 @@ export async function deleteProduct(id: ID): Promise<void> {
     await db.products.delete(id);
   });
 }
+
+/** Dados de um produto achados pelo código de barras (Open Food Facts), já com a foto baixada. */
+export interface BarcodeData {
+  barcode: string;
+  name?: string;
+  brand?: string;
+  unit?: Unit;
+  packageSize?: number;
+  image?: string;
+}
+
+/**
+ * Completa um produto com o que veio do código de barras. Grava o código, a foto (se não tinha) e a marca
+ * (se faltava); troca nome e embalagem só quando pedido.
+ */
+export async function applyBarcodeData(id: ID, data: BarcodeData, opts: { name?: string; unit?: Unit; packageSize?: number } = {}): Promise<void> {
+  const p = await db.products.get(id);
+  if (!p) throw new ValidationError('Produto não encontrado');
+  const dup = await db.products.where('barcode').equals(data.barcode).first();
+  if (dup && dup.id !== id) throw new ValidationError(`Código de barras já usado em "${dup.name}"`);
+  const patch: Partial<Product> = { barcode: data.barcode, updatedAt: nowISO() };
+  if (data.image && !p.image) patch.image = data.image;
+  if (data.brand && !p.brandId) patch.brandId = await ensureBrand(data.brand);
+  const name = cleanText(opts.name, 120);
+  if (name) Object.assign(patch, { name, nameKey: searchKey(name) });
+  if (opts.unit && opts.packageSize && opts.packageSize > 0) Object.assign(patch, { unit: opts.unit, packageSize: opts.packageSize });
+  await db.products.update(id, patch);
+}
+
+/** Junta dois cadastros do mesmo produto: preços, compras, listas, vínculos da nota e avaliações passam para `keepId`. */
+export async function mergeProducts(keepId: ID, dropId: ID): Promise<void> {
+  if (keepId === dropId) return;
+  await db.transaction('rw', [db.products, db.prices, db.reviews, db.listItems, db.purchaseItems, db.receiptLinks], async () => {
+    const keep = await db.products.get(keepId);
+    const drop = await db.products.get(dropId);
+    if (!keep || !drop) throw new ValidationError('Produto não encontrado');
+    const now = nowISO();
+    await db.prices.where('productId').equals(dropId).modify({ productId: keepId, updatedAt: now });
+    await db.purchaseItems.where('productId').equals(dropId).modify({ productId: keepId });
+    await db.receiptLinks.where('productId').equals(dropId).modify({ productId: keepId, updatedAt: now });
+    for (const li of await db.listItems.where('productId').equals(dropId).toArray()) {
+      const same = await db.listItems.where('listId').equals(li.listId).filter((x) => x.productId === keepId).first();
+      if (same) {
+        await db.listItems.update(same.id, { quantity: same.quantity + li.quantity, checked: same.checked && li.checked, updatedAt: now });
+        await db.listItems.delete(li.id);
+      } else await db.listItems.update(li.id, { productId: keepId, updatedAt: now });
+    }
+    const keepReview = await db.reviews.where('[targetType+targetId]').equals(['product', keepId]).first();
+    if (keepReview) await db.reviews.where('[targetType+targetId]').equals(['product', dropId]).delete();
+    else await db.reviews.where('[targetType+targetId]').equals(['product', dropId]).modify({ targetId: keepId, updatedAt: now });
+    const fill: Partial<Product> = { updatedAt: now };
+    if (!keep.image && drop.image) fill.image = drop.image;
+    if (!keep.brandId && drop.brandId) fill.brandId = drop.brandId;
+    if (!keep.categoryId && drop.categoryId) fill.categoryId = drop.categoryId;
+    if (!keep.segmentId && drop.segmentId) fill.segmentId = drop.segmentId;
+    await db.products.update(keepId, fill);
+    await db.products.delete(dropId);
+  });
+}

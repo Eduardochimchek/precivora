@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useGoBack } from '@/app/useGoBack';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Archive, ArchiveRestore, Ban, Heart, ListPlus, Pencil, ShoppingCart, Star, Tag, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, Ban, Heart, ListPlus, Pencil, ScanBarcode, ShoppingCart, Star, Tag, Trash2 } from 'lucide-react';
 import { db } from '@/db/database';
 import { PageHeader } from '@/components/PageHeader';
 import { Button, Card, ChangeBadge, Chip, EmptyState, IconButton, ListSkeleton, PlaceMark, PriceTag, Section, Skeleton, Stars, useFeedback } from '@/design-system';
@@ -17,6 +17,7 @@ import { deletePrice } from '@/repositories/prices';
 import { formatDate, relativeDays } from '@/utils/date';
 import { money } from '@/utils/format';
 import { AddToListSheet } from '@/features/lists/AddToListSheet';
+import { CompleteProductSheet } from './CompleteProductsPage';
 
 const PriceHistoryChart = lazy(() => import('./PriceHistoryChart').then((m) => ({ default: m.PriceHistoryChart })));
 
@@ -26,6 +27,7 @@ export default function ProductDetailPage() {
   const goBack = useGoBack();
   const { toast, confirm } = useFeedback();
   const actions = useActions();
+  const [completing, setCompleting] = useState(false);
   const { settings } = useSettings();
   const product = useLiveQuery(() => db.products.get(id).then((p) => p ?? null), [id]);
   const brand = useLiveQuery(() => (product?.brandId ? db.brands.get(product.brandId) : undefined), [product?.brandId]);
@@ -102,7 +104,18 @@ export default function ProductDetailPage() {
         }
       />
 
-      {product.image && <img src={product.image} alt={product.name} className="-mt-3 h-40 w-40 rounded-xl object-cover" />}
+      {product.image && <img src={product.image} alt={product.name} className="-mt-3 h-40 w-40 rounded-xl bg-white object-contain" />}
+
+      {!product.barcode && !product.archived && (
+        <button type="button" onClick={() => setCompleting(true)} className="flex items-center gap-3 rounded-lg border border-dashed border-accent/60 bg-accent/5 px-4 py-3 text-left hover:bg-accent/10">
+          <ScanBarcode className="h-5 w-5 shrink-0 text-accent" aria-hidden />
+          <span className="min-w-0 flex-1 text-sm">
+            <span className="block font-semibold">Completar pelo código de barras</span>
+            <span className="block text-muted">Traz nome completo, marca, tamanho e foto da embalagem</span>
+          </span>
+        </button>
+      )}
+      <CompleteProductSheet product={completing ? product : null} onClose={() => setCompleting(false)} />
 
       <div className="flex gap-2">
         <Button icon={<Tag className="h-4 w-4" />} className="flex-1" onClick={() => actions.openPrice({ productId: product.id })}>

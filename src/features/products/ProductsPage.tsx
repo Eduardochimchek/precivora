@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Package, Plus, Search } from 'lucide-react';
+import { ChevronRight, Package, Plus, ScanBarcode, Search } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { Button, Chip, EmptyState, ListSkeleton, Segmented } from '@/design-system';
 import { useActions } from '@/features/forms/ActionsContext';
@@ -47,6 +47,21 @@ export default function ProductsPage() {
         }
       />
       <div className="mb-4 flex flex-col gap-3">
+        {(() => {
+          const n = (products ?? []).filter((p) => !p.archived && !p.barcode).length;
+          return n > 0 ? (
+            <Link to="/produtos/completar" className="flex items-center gap-3 rounded-lg border border-accent/30 bg-accent/[.07] p-3.5 hover:bg-accent/10">
+              <ScanBarcode className="h-5 w-5 shrink-0 text-accent" aria-hidden />
+              <span className="min-w-0 flex-1 text-sm">
+                <span className="block font-semibold">
+                  {n} {n === 1 ? 'produto sem código de barras' : 'produtos sem código de barras'}
+                </span>
+                <span className="block text-muted">Leia o código da embalagem para ter nome completo, tamanho e foto</span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+            </Link>
+          ) : null;
+        })()}
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
           <input

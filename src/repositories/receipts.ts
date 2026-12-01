@@ -9,14 +9,15 @@ import { searchKey } from '@/utils/text';
 import { bestMatch, STRONG_MATCH, WEAK_MATCH, type MatchCandidate } from '@/services/productMatch';
 import { validate, ValidationError } from './errors';
 import { savePlace } from './places';
-import { saveProduct } from './catalog';
+import { applyBarcodeData, saveProduct, type BarcodeData } from './catalog';
 import { savePurchase } from './purchases';
 import { saveFuelPrice } from './prices';
 import { isValidGtin } from '@/services/productLookup';
 
 export type ItemDecision =
-  | { action: 'link'; productId: ID }
-  | { action: 'new'; name: string; unit: Unit; packageSize: number }
+  /** `enrich`: dados lidos no código de barras para completar o produto ligado. */
+  | { action: 'link'; productId: ID; enrich?: BarcodeData }
+  | { action: 'new'; name: string; unit: Unit; packageSize: number; barcode?: string; brandName?: string; image?: string }
   | { action: 'fuel'; fuel: FuelType }
   | { action: 'skip' };
 
@@ -201,11 +202,18 @@ export async function importReceipt(input: ImportInput): Promise<ImportResult> {
       let productId: ID;
       if (d.action === 'link') {
         productId = d.productId;
-        if (gtinFree && !(await db.products.get(productId))?.barcode) await db.products.update(productId, { barcode: gtinFree });
+        const linked = await db.products.get(productId);
+        if (d.enrich && linked && !linked.barcode) {
+          const pkg = linked.unit === 'un' && linked.packageSize === 1 && d.enrich.unit && d.enrich.packageSize ? { unit: d.enrich.unit, packageSize: d.enrich.packageSize } : {};
+          await applyBarcodeData(productId, d.enrich, pkg).catch(() => undefined);
+        } else if (gtinFree && linked && !linked.barcode) await db.products.update(productId, { barcode: gtinFree });
       } else if (d.action === 'new') {
+        const byCode = d.barcode ? await db.products.where('barcode').equals(d.barcode).first() : undefined;
         const nameKey = searchKey(d.name);
-        const existing = created.get(nameKey) ?? (await db.products.where('nameKey').equals(nameKey).first())?.id;
-        productId = existing ?? (await saveProduct({ name: d.name, unit: d.unit, packageSize: d.packageSize, segmentId: segment.id, barcode: gtinFree }));
+        const existing = byCode?.id ?? created.get(nameKey) ?? (await db.products.where('nameKey').equals(nameKey).first())?.id;
+        productId =
+          existing ??
+          (await saveProduct({ name: d.name, unit: d.unit, packageSize: d.packageSize, segmentId: segment.id, barcode: d.barcode ?? gtinFree, brandName: d.brandName, image: d.image }));
         created.set(nameKey, productId);
       } else continue;
       const key = linkKeyOf(item);

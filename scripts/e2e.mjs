@@ -417,6 +417,41 @@ try {
     await shot('09-lista', false);
   });
 
+  await step('completar produtos: código de outro produto oferece juntar os dois', async () => {
+    await page.evaluate(
+      () =>
+        new Promise((res) => {
+          const r = indexedDB.open('precivora');
+          r.onsuccess = () => {
+            const tx = r.result.transaction('products', 'readwrite');
+            const os = tx.objectStore('products');
+            const all = os.getAll();
+            all.onsuccess = () => {
+              const cafe = all.result.find((p) => /Café torrado/.test(p.name));
+              os.put({ ...cafe, barcode: '7894900530001' });
+            };
+            tx.oncomplete = () => res(undefined);
+          };
+        }),
+    );
+    await page.reload();
+    await go('/produtos');
+    await page.getByRole('link', { name: /produtos sem código de barras/ }).click();
+    await page.waitForSelector('text=Completar produtos');
+    await page.getByLabel('Buscar').fill('feij');
+    await page.getByRole('button', { name: /Feijão carioca/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Completar produto' });
+    await sheet.getByLabel('Código de barras').fill('7894900530001');
+    await sheet.getByRole('button', { name: 'Buscar' }).click();
+    await sheet.getByText(/Este código já é do produto/).waitFor();
+    await shot('17-completar-juntar', false);
+    await sheet.getByRole('button', { name: 'Juntar os dois' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Juntar' }).click();
+    await page.waitForSelector('text=Produtos juntados');
+    await page.getByLabel('Buscar').fill('feij');
+    await page.waitForSelector('text=Nenhum produto com esse nome.');
+  });
+
   await step('modo mercado: anota preço, soma o carrinho e vira compra', async () => {
     await go('/listas');
     await page.getByRole('link', { name: /Compra do mês/ }).click();
