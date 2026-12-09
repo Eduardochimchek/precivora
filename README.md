@@ -136,6 +136,10 @@ src/
 
 A **Fase 1 (MVP)** está completa, com app Android e importação de nota fiscal de SC. As próximas fases (alertas de preço, leitor de código de barras, notas de outros estados, backup automático na nuvem, contas, sincronização, preços colaborativos, dados públicos da ANP) estão em [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Contribuindo
+
+Veja o [guia de contribuição](CONTRIBUTING.md): como rodar, o que checar antes do pull request e os combinados do projeto.
+
 ## Marca
 
 Logotipo, símbolo e ícones são originais e ficam em [`public/brand`](public/brand) e [`public/icons`](public/icons) (SVG + PNG): versões clara, escura e monocromática, ícone Android 1024 px, PWA 192/512, maskable e favicon. Fontes: Bricolage Grotesque e Manrope (SIL OFL), empacotadas localmente.
